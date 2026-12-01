@@ -459,6 +459,7 @@ export function MapsApp() {
               mode={view.mode}
               hills={view.hills ?? 0.5}
               avoid={view.avoid ?? []}
+              allowFerries={view.ferry === "allow"}
               lang={prefs.lang}
               sheet={sheet}
               onSheet={cycleSheet}

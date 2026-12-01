@@ -9,6 +9,7 @@ import {
   FootprintsIcon,
   InfoIcon,
   MapPinIcon,
+  ShipIcon,
   TrainFrontIcon,
   TriangleAlertIcon,
   TruckIcon,
@@ -28,7 +29,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ElevationProfile } from "@/components/ui/elevation-profile";
-import { RouteSteps } from "@/components/ui/route-steps";
+import { RouteSteps, ferryStretches } from "@/components/ui/route-steps";
 import { Geocoder } from "@/components/ui/geocoder";
 import { Marker } from "@/components/ui/marker-popup";
 import { RouteLine } from "@/components/ui/route-line";
@@ -142,11 +143,13 @@ export interface DirectionsProps {
   mode: TravelMode;
   hills: number;
   avoid: string[];
+  /** Walking and cycling only: let the route cross on a ferry. They avoid ferries otherwise. */
+  allowFerries: boolean;
   lang: Lang;
   sheet: SheetSize;
   onSheet: () => void;
   onClose: () => void;
-  onChange: (patch: { from?: Waypoint | null; to?: Waypoint | null; mode?: TravelMode; hills?: number; avoid?: string[] }) => void;
+  onChange: (patch: { from?: Waypoint | null; to?: Waypoint | null; mode?: TravelMode; hills?: number; avoid?: string[]; ferry?: "allow" }) => void;
   padding: () => { top: number; bottom: number; left: number; right: number };
 }
 
@@ -155,7 +158,11 @@ export interface DirectionsProps {
  * turn-by-turn steps listed with the registry's route steps in the app's language, and an elevation
  * profile under the walking and cycling modes, where grade changes the time.
  */
-export function DirectionsPanel({ from, to, mode, hills, avoid, lang, sheet, onSheet, onClose, onChange, padding }: DirectionsProps) {
+/** What a driving route can avoid; walking and cycling already avoid ferries. */
+const AVOID_TOKENS = ["tolls", "highways", "ferries"] as const;
+type AvoidToken = (typeof AVOID_TOKENS)[number];
+
+export function DirectionsPanel({ from, to, mode, hills, avoid, allowFerries, lang, sheet, onSheet, onClose, onChange, padding }: DirectionsProps) {
   const map = useMap();
   const [truck, setTruck] = useState({ height: 4.1, weight: 36 });
   // The slider's value while it is dragged; the committed value is `hills`, from the URL.
@@ -170,7 +177,7 @@ export function DirectionsPanel({ from, to, mode, hills, avoid, lang, sheet, onS
   const grade = mode === "bicycle" || mode === "pedestrian";
   const driving = mode === "auto" || mode === "truck";
   const routeKey = pts
-    ? JSON.stringify([pts[0].at, pts[1].at, mode, grade ? hills : null, driving ? avoid : null, mode === "truck" ? truck : null, lang])
+    ? JSON.stringify([pts[0].at, pts[1].at, mode, grade ? hills : null, grade ? allowFerries : null, driving ? avoid : null, mode === "truck" ? truck : null, lang])
     : null;
   const route = useAsync(routeKey, (signal) => {
     const [a, b] = pts!;
@@ -180,12 +187,16 @@ export function DirectionsPanel({ from, to, mode, hills, avoid, lang, sheet, onS
       steps: true,
       lang,
       ...(grade ? { useHills: hills } : {}),
-      ...(driving && avoid.length ? { avoid: avoid as ("tolls" | "highways")[] } : {}),
+      // Walks and rides avoid ferries unless allowed; 0.5 is the engine's own neutral weight.
+      ...(grade && allowFerries ? { useFerry: 0.5 } : {}),
+      ...(driving && avoid.length ? { avoid: avoid as AvoidToken[] } : {}),
       ...(mode === "truck" ? { truck } : {}),
       signal,
     });
   });
   const result = route.status === "done" ? route.data : null;
+  const ferries = ferryStretches(result?.steps);
+  const ferrySeconds = ferries.reduce((total, stretch) => total + stretch.durationSeconds, 0);
 
   useEffect(() => {
     if (!map || !result) return;
@@ -195,7 +206,7 @@ export function DirectionsPanel({ from, to, mode, hills, avoid, lang, sheet, onS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, result]);
 
-  const toggleAvoid = (k: "tolls" | "highways", on: boolean) => onChange({ avoid: on ? [...avoid, k] : avoid.filter((a) => a !== k) });
+  const toggleAvoid = (k: AvoidToken, on: boolean) => onChange({ avoid: on ? [...avoid, k] : avoid.filter((a) => a !== k) });
 
   return (
     <SidePanel
@@ -226,7 +237,9 @@ export function DirectionsPanel({ from, to, mode, hills, avoid, lang, sheet, onS
           <Marker lngLat={pts[0].at} markerContent={<span className="block size-3.5 rounded-full border-[3px] border-primary bg-background shadow" />} />
         </>
       ) : null}
-      {result ? <RouteLine id="app-route" coordinates={result.geometry.coordinates as [number, number][]} /> : null}
+      {result ? (
+        <RouteLine id="app-route" coordinates={result.geometry.coordinates as [number, number][]} dashed={ferries.map((stretch) => stretch.range)} />
+      ) : null}
 
       <div className="grid gap-3 px-4 pt-2 pb-4">
         <FieldGroup className="grid grid-cols-[1rem_minmax(0,1fr)_2rem] items-end gap-x-2 gap-y-3">
@@ -250,9 +263,21 @@ export function DirectionsPanel({ from, to, mode, hills, avoid, lang, sheet, onS
             </div>
           </Field>
         ) : null}
+        {grade ? (
+          <Field orientation="horizontal" className="w-auto items-start">
+            <Switch id="allow-ferries" size="sm" className="mt-0.5" aria-describedby="allow-ferries-hint" checked={allowFerries} onCheckedChange={(on) => onChange({ ferry: on ? "allow" : undefined })} />
+            <div className="grid gap-0.5">
+              <FieldLabel htmlFor="allow-ferries" className="gap-1.5">
+                <ShipIcon className="size-3.5 text-muted-foreground" aria-hidden />
+                Allow ferries
+              </FieldLabel>
+              <p id="allow-ferries-hint" className="text-xs text-muted-foreground">When off, the route goes around the water where it can.</p>
+            </div>
+          </Field>
+        ) : null}
         {driving ? (
           <FieldGroup className="flex-row flex-wrap gap-x-5 gap-y-2">
-            {(["tolls", "highways"] as const).map((k) => (
+            {AVOID_TOKENS.map((k) => (
               <Field key={k} orientation="horizontal" className="w-auto">
                 <Switch id={`avoid-${k}`} size="sm" checked={avoid.includes(k)} onCheckedChange={(on) => toggleAvoid(k, on)} />
                 <FieldLabel htmlFor={`avoid-${k}`}>Avoid {k}</FieldLabel>
@@ -303,6 +328,16 @@ export function DirectionsPanel({ from, to, mode, hills, avoid, lang, sheet, onS
               </div>
               {mode === "truck" && result.truck ? <Badge variant="outline">Truck restrictions checked</Badge> : null}
             </div>
+            {ferries.length > 0 ? (
+              <p className="flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-300">
+                <ShipIcon className="size-3.5" aria-hidden />
+                {grade && !allowFerries
+                  ? "Only reachable by ferry, so the route crosses on one."
+                  : ferries.length > 1
+                    ? `Includes ${ferries.length} ferry crossings, ${fmtDuration(ferrySeconds)} in all`
+                    : `Includes a ${fmtDuration(ferrySeconds)} ferry crossing`}
+              </p>
+            ) : null}
             {[...(result.warnings ?? []), ...((result.truck?.warnings ?? []) as { message?: string }[])]
               .filter((w) => w.message)
               .map((w, i) => (

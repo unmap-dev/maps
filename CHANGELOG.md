@@ -1,5 +1,41 @@
 # @unmap/maps-app
 
+## 0.0.28
+
+### Patch Changes
+
+- Updated dependencies [7aa4540]
+  - @unmap/routing@0.39.0
+  - @unmap/sdk@0.39.0
+  - @unmap/maps@0.39.0
+  - @unmap/geocoding@0.39.0
+  - @unmap/elevation@0.39.0
+  - @unmap/themes@0.39.0
+
+## 0.0.27
+
+### Patch Changes
+
+- Updated dependencies [a58e012]
+  - @unmap/themes@0.38.0
+  - @unmap/maps@0.38.0
+  - @unmap/sdk@0.38.0
+  - @unmap/elevation@0.38.0
+  - @unmap/geocoding@0.38.0
+  - @unmap/routing@0.38.0
+
+## 0.0.26
+
+### Patch Changes
+
+- Updated dependencies [4767bae]
+  - @unmap/routing@0.37.3
+  - @unmap/sdk@0.37.3
+  - @unmap/maps@0.37.3
+  - @unmap/geocoding@0.37.3
+  - @unmap/elevation@0.37.3
+  - @unmap/themes@0.37.3
+
 ## 0.0.25
 
 ### Patch Changes

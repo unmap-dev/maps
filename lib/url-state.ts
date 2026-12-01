@@ -42,7 +42,7 @@ export type View =
   | { name: "map" }
   | { name: "place"; id: string }
   | { name: "here"; at: LngLat }
-  | { name: "dir"; from: Waypoint | null; to: Waypoint | null; mode: TravelMode; hills?: number; avoid?: string[] }
+  | { name: "dir"; from: Waypoint | null; to: Waypoint | null; mode: TravelMode; hills?: number; avoid?: string[]; ferry?: "allow" }
   | { name: "nearby"; category: string; near?: LngLat; of?: Of }
   | { name: "reach"; origin: LngLat; minutes: number[]; mode: ReachMode; of?: Of }
   | { name: "score"; origin: LngLat; mode: "pedestrian" | "bicycle"; of?: Of }
@@ -171,7 +171,7 @@ export function parseUrl(pathname: string, search: string): AppState {
     case "dir": {
       const mode = q.get("mode") as TravelMode | null;
       const hills = num(q.get("hills") ?? undefined);
-      const avoid = q.get("avoid")?.split(",").filter((x) => x === "tolls" || x === "highways");
+      const avoid = q.get("avoid")?.split(",").filter((x) => x === "tolls" || x === "highways" || x === "ferries");
       view = {
         name: "dir",
         from: parseWaypoint(a),
@@ -179,6 +179,7 @@ export function parseUrl(pathname: string, search: string): AppState {
         mode: mode && TRAVEL_MODES.includes(mode) ? mode : "auto",
         ...(hills != null && hills >= 0 && hills <= 1 ? { hills } : {}),
         ...(avoid?.length ? { avoid } : {}),
+        ...(q.get("ferry") === "allow" ? { ferry: "allow" as const } : {}),
       };
       break;
     }
@@ -225,6 +226,7 @@ export function formatUrl({ view, camera, prefs }: AppState): string {
       q.set("mode", view.mode);
       if (view.hills != null) q.set("hills", String(view.hills));
       if (view.avoid?.length) q.set("avoid", view.avoid.join(","));
+      if (view.ferry === "allow") q.set("ferry", "allow");
       break;
     case "nearby":
       path = `/nearby/${view.category}`;

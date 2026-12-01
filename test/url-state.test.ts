@@ -46,6 +46,8 @@ describe("url state", () => {
     ["nearby as a place's tab", state({ view: { name: "nearby", category: "food.cafe", near: [-114.0631, 51.0443], of: "um:place:4471023" } })],
     ["reach as a dropped pin's tab", state({ view: { name: "reach", origin: [-114.0702, 51.0478], minutes: [5, 10, 15], mode: "pedestrian", of: "pin" } })],
     ["score as a place's tab", state({ view: { name: "score", origin: [-114.0631, 51.0443], mode: "bicycle", of: "um:place:1" } })],
+    ["dir on foot with ferries allowed", state({ view: { name: "dir", from: { at: [-123.3644, 48.4223] }, to: { at: [-123.3826, 48.4228] }, mode: "pedestrian", ferry: "allow" } })],
+    ["dir by car avoiding ferries", state({ view: { name: "dir", from: null, to: { place: "um:place:3" }, mode: "auto", avoid: ["tolls", "ferries"] } })],
   ];
   for (const [name, s] of cases) {
     it(`round-trips ${name}`, () => {

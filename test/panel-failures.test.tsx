@@ -31,7 +31,7 @@ const panel = { sheet: "half" as const, onSheet: vi.fn(), onClose: vi.fn() };
 describe("panel failures", () => {
   it("explains an unavailable direction point instead of asking for an already chosen endpoint", async () => {
     vi.mocked(unmap.places.get).mockRejectedValue(new Error("Place unavailable"));
-    render(<DirectionsPanel {...panel} from={{ place: "um:place:missing" }} to={{ at: [-114, 51] }} mode="auto" hills={0.5} avoid={[]} lang="en" onChange={vi.fn()} padding={() => ({ top: 0, bottom: 0, left: 0, right: 0 })} />);
+    render(<DirectionsPanel {...panel} from={{ place: "um:place:missing" }} to={{ at: [-114, 51] }} mode="auto" hills={0.5} avoid={[]} allowFerries={false} lang="en" onChange={vi.fn()} padding={() => ({ top: 0, bottom: 0, left: 0, right: 0 })} />);
     expect(await screen.findByText("Couldn't find a trip point")).toBeTruthy();
     expect(screen.queryByText("Add the other end of the trip.")).toBeNull();
     expect(screen.getByLabelText("Starting point").getAttribute("aria-invalid")).toBe("true");

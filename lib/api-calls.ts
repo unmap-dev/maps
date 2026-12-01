@@ -290,6 +290,7 @@ export function describeCall(call: Pick<ApiCall, "method" | "path" | "params" | 
       ["mode", mode ? str(mode) : undefined],
       ["departAt", val("depart_at") ? "new Date()" : undefined],
       ["useHills", val("use_hills")],
+      ["useFerry", val("use_ferry")],
       ["avoid", avoid ? `[${avoid}]` : undefined],
       ["truck", truck.length ? `{ ${truck.map(([k, v]) => `${k}: ${v}`).join(", ")} }` : undefined],
       ["steps", val("steps")],
