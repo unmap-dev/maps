@@ -38,8 +38,8 @@ export function errorMessage(error: unknown): string {
     if (e.status === 401 || e.status === 403) return "The API key was refused. This build needs a key allowed on this site.";
     if (e.status === 429) return "Too many requests. Try again in a moment.";
     const message = e.message ?? "";
-    if (e.code === "outside_coverage" && /car only/i.test(message)) {
-      return "In the US, routing is by car only. Walking, cycling, truck and transit routes cover Canada.";
+    if (e.code === "outside_coverage" && /US routing covers car/i.test(message)) {
+      return "In the US, routes are by car, bike or on foot. Truck and transit routes cover Canada.";
     }
     if (e.code === "outside_coverage" && /border/i.test(message)) {
       return "Routes do not cross the Canada-US border: both ends must be in the same country.";

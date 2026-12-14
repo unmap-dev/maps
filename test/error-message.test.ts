@@ -4,9 +4,9 @@ import { errorMessage } from "@/lib/use-async";
 const refused = (code: string, message: string) => Object.assign(new Error(message), { status: 422, code });
 
 describe("errorMessage", () => {
-  it("says a US trip in another mode is car only, from the gateway's message", () => {
-    expect(errorMessage(refused("outside_coverage", "US routing is car only: mode must be car or auto (route 422 on /route)"))).toBe(
-      "In the US, routing is by car only. Walking, cycling, truck and transit routes cover Canada.",
+  it("says a US truck or transit trip is refused with the US modes, from the gateway's message", () => {
+    expect(errorMessage(refused("outside_coverage", "US routing covers car, bicycle and walking: mode must be car, auto, bicycle or pedestrian (route 422 on /route)"))).toBe(
+      "In the US, routes are by car, bike or on foot. Truck and transit routes cover Canada.",
     );
   });
 
