@@ -16,8 +16,8 @@ describe("errorMessage", () => {
   });
 
   it("keeps any other gateway message as it came", () => {
-    expect(errorMessage(refused("outside_coverage", "outside routing coverage: Canada, and ten US metro areas (see /coverage.json)"))).toBe(
-      "outside routing coverage: Canada, and ten US metro areas (see /coverage.json)",
+    expect(errorMessage(refused("outside_coverage", "outside routing coverage: Canada, and ten US metro areas (see https://api.unmap.dev/coverage.json)"))).toBe(
+      "outside routing coverage: Canada, and ten US metro areas (see https://api.unmap.dev/coverage.json)",
     );
     expect(errorMessage(refused("no_route", "no route found"))).toBe("no route found");
   });
